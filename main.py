@@ -5,7 +5,7 @@ import pygame
 
 from settings import (
     WIDTH, HEIGHT, FPS, TITLE, HIGHSCORE_FILE,
-    ENEMY_SPAWN_MS, START_LIVES, SCORE_PER_ENEMY,
+    ENEMY_SPAWN_MS, START_LIVES, START_BOMBS, SCORE_PER_ENEMY,
     WHITE, YELLOW, RED, HUD_SHADE, GAME_OVER_SHADE,
 )
 from entities import Background, Player, Enemy
@@ -57,6 +57,8 @@ class Game:
         self.all_sprites.add(self.player)
         self.score = 0
         self.lives = START_LIVES
+        self.bombs = START_BOMBS
+        self.bomb_flash = 0
         self.game_over = False
 
     # ---------------- 입력 ----------------
@@ -77,9 +79,22 @@ class Game:
                     bullet = self.player.shoot()
                     self.bullets.add(bullet)
                     self.all_sprites.add(bullet)
+                elif event.key == pygame.K_b and not self.game_over:
+                    self.use_bomb()
                 elif event.key == pygame.K_r and self.game_over:
                     self.reset()
 
+    def use_bomb(self):
+        """폭탄이 남아 있으면 화면의 모든 적을 제거하고 점수를 획득한다."""
+        if self.bombs <= 0:
+            return
+        self.bombs -= 1
+        cleared = len(self.enemies)
+        for enemy in self.enemies.sprites():
+            enemy.kill()
+        self.score += cleared * SCORE_PER_ENEMY
+        self.bomb_flash = 6
+        
     def handle_title_event(self, event):
         """시작 화면의 입력: SPACE 면 새 판 시작, ESC 면 종료. (적 생성·발사 없음)"""
         if event.type == pygame.KEYDOWN:
@@ -93,7 +108,7 @@ class Game:
     def update(self):
         if self.game_over:
             return  # 게임 오버면 화면(배경 포함)을 멈춤.
-
+        
         self.background.update()
         if self.on_title:
             return  # 시작 화면에서는 배경만 흐름.
@@ -141,13 +156,20 @@ class Game:
             pygame.display.flip()
             return
         self.all_sprites.draw(self.screen)
+        if self.bomb_flash > 0:
+            flash = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            flash.fill((255, 255, 220, 120))
+            self.screen.blit(flash, (0, 0))
+            self.bomb_flash -= 1
         if self.game_over:
             self.screen.blit(self.dark_shade, (0, 0))  # 게임 오버 글자가 잘 보이게
         self.screen.blit(self.hud_shade, (0, 0))  # 점수·생명 글자 뒤 어두운 띠
         self.draw_text(f"LIVES: {self.lives}", self.font, WHITE, topright=(WIDTH - 10, 10))
+        self.draw_text(f"BOMBS: {self.bombs}", self.font, YELLOW, midtop=(WIDTH // 2, 10))
         self.draw_text(
             f"SCORE: {self.score}", self.font, WHITE, topleft=(10, 10)
         )
+
         if self.game_over:
             self.draw_game_over()
         pygame.display.flip()
@@ -158,12 +180,11 @@ class Game:
         self.screen.blit(self.dark_shade, (0, 0))
         self.draw_text(TITLE, self.big_font, YELLOW, center=(cx, 150))
         self.screen.blit(self.player.image, self.player.image.get_rect(center=(cx, 270)))
-        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "R : Restart", "ESC : Quit")
+        controls = ("LEFT / RIGHT : Move", "SPACE : Shoot", "B : Bomb", "R : Restart", "ESC : Quit")
         for i, line in enumerate(controls):
             self.draw_text(line, self.font, WHITE, center=(cx, 370 + i * 34))
         if pygame.time.get_ticks() // 500 % 2 == 0:  # 0.5초마다 깜빡임
             self.draw_text("Press SPACE to start", self.font, YELLOW, center=(cx, 540))
-
     def draw_game_over(self):
         """게임 오버 화면. self.game_over 가 True 일 때 draw() 가 부른다."""
         self.draw_text(
