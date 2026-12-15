@@ -58,6 +58,7 @@ class Game:
         self.score = 0
         self.lives = START_LIVES
         self.game_over = False
+        self.paused = False
 
     # ---------------- 입력 ----------------
     def handle_events(self):
@@ -66,14 +67,16 @@ class Game:
                 self.running = False
             elif self.on_title:
                 self.handle_title_event(event)  # 시작 화면 입력은 여기서만 처리
-            elif event.type == SPAWN_ENEMY and not self.game_over:
+            elif event.type == SPAWN_ENEMY and not self.game_over and not self.paused:
                 enemy = Enemy()
                 self.enemies.add(enemy)
                 self.all_sprites.add(enemy)
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     self.running = False
-                elif event.key == pygame.K_SPACE and not self.game_over:
+                elif event.key == pygame.K_p and not self.game_over:
+                    self.paused = not self.paused
+                elif event.key == pygame.K_SPACE and not self.game_over and not self.paused:
                     bullet = self.player.shoot()
                     self.bullets.add(bullet)
                     self.all_sprites.add(bullet)
@@ -91,7 +94,7 @@ class Game:
 
     # ---------------- 갱신 ----------------
     def update(self):
-        if self.game_over:
+        if self.game_over or self.paused:
             return  # 게임 오버면 화면(배경 포함)을 멈춤.
 
         self.background.update()
@@ -150,6 +153,14 @@ class Game:
         )
         if self.game_over:
             self.draw_game_over()
+        if self.paused and not self.game_over and not self.on_title:
+            self.screen.blit(self.dark_shade, (0, 0))
+            pause_text = self.big_font.render("PAUSED", True, YELLOW)
+            pause_rect = pause_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 20))
+            sub_text = self.font.render("Press P to Resume", True, WHITE)
+            sub_rect = sub_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 30))
+            self.screen.blit(pause_text, pause_rect)
+            self.screen.blit(sub_text, sub_rect)
         pygame.display.flip()
 
     def draw_title(self):
