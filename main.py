@@ -43,6 +43,8 @@ class Game:
         self.hud_shade.fill(HUD_SHADE)
         self.dark_shade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)  # 시작·게임 오버 화면용
         self.dark_shade.fill(GAME_OVER_SHADE)
+        self.bomb_flash_surface = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        self.bomb_flash_surface.fill((255, 255, 220, 120))
         self.high_score = load_high_score()
         self.running = True
         self.on_title = True  # True 면 시작 화면, SPACE 를 누르면 False 가 되며 게임 시작
@@ -157,9 +159,7 @@ class Game:
             return
         self.all_sprites.draw(self.screen)
         if self.bomb_flash > 0:
-            flash = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-            flash.fill((255, 255, 220, 120))
-            self.screen.blit(flash, (0, 0))
+            self.screen.blit(self.bomb_flash_surface, (0, 0))
             self.bomb_flash -= 1
         if self.game_over:
             self.screen.blit(self.dark_shade, (0, 0))  # 게임 오버 글자가 잘 보이게
