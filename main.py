@@ -155,12 +155,8 @@ class Game:
             self.draw_game_over()
         if self.paused and not self.game_over and not self.on_title:
             self.screen.blit(self.dark_shade, (0, 0))
-            pause_text = self.big_font.render("PAUSED", True, YELLOW)
-            pause_rect = pause_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 - 20))
-            sub_text = self.font.render("Press P to Resume", True, WHITE)
-            sub_rect = sub_text.get_rect(center=(WIDTH // 2, HEIGHT // 2 + 30))
-            self.screen.blit(pause_text, pause_rect)
-            self.screen.blit(sub_text, sub_rect)
+            self.draw_text("PAUSED", self.big_font, YELLOW, center=(WIDTH // 2, HEIGHT // 2 - 20))
+            self.draw_text("Press P to Resume", self.font, WHITE, center=(WIDTH // 2, HEIGHT // 2 + 30))
         pygame.display.flip()
 
     def draw_title(self):
